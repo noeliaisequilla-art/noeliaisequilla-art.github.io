@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://noeliaisequilla-art.github.io/sitemap.xml
