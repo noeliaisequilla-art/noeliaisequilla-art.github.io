@@ -912,6 +912,7 @@ footer button { min-height: 44px; text-decoration: underline; text-underline-off
   <b>Así está hecha</b>
   <p>HTML, CSS y JavaScript, sin librerías. <span id="planos-datos"></span></p>
   <p>El cable del inicio son 420 puntos. Cada uno conoce dos lugares: el del enredo y el del orden.</p>
+  <p>Cuenta visitas y clics para saber qué interesa. No usa cookies ni guarda datos personales.</p>
   <button type="button" id="cerrar-planos">Cerrar los planos</button>
 </aside>
 
@@ -1566,11 +1567,67 @@ const DIAGRAMAS = {
   function planos(si) {
     raiz.classList.toggle('planos', si); panel.hidden = !si; boton.setAttribute('aria-pressed', si);
     boton.textContent = si ? 'Cerrar los planos' : 'Ver los planos de esta página';
-    if (si) $('#planos-datos').textContent = `Tiene ${$$('[data-modulo]').length} módulos y ${document.scripts.length - 2} archivos de código.`;
+    if (si) $('#planos-datos').textContent = `Tiene ${$$('[data-modulo]').length} módulos y ${[...document.scripts].filter(s => !s.type && !s.dataset.goatcounter).length - 1} archivos de código.`;
   }
   boton.addEventListener('click', () => planos(panel.hidden));
   $('#cerrar-planos').addEventListener('click', () => { planos(false); boton.focus({ preventScroll: true }); });
   console.log('%cSi llegaste hasta acá, nos vamos a llevar bien. noeliaisequilla@gmail.com', 'font:700 16px sans-serif;color:#ff94cb;background:#1d2160;padding:8px 12px');
+}
+</script>
+<script>
+/* Visitas y clics con GoatCounter: sin cookies y sin datos personales.
+   Para apagarla, dejá CUENTA vacía. Solo cuenta en la web publicada. */
+{
+  const CUENTA = 'noelia-portfolio';
+  const activa = CUENTA && location.hostname === 'noeliaisequilla-art.github.io';
+  const enviados = new Set(), espera = [];
+
+  /* Cada acción se cuenta una sola vez por visita a la página. */
+  function contar(nombre) {
+    if (!activa || enviados.has(nombre)) return;
+    enviados.add(nombre);
+    if (window.goatcounter?.count) window.goatcounter.count({ path: nombre, title: nombre, event: true });
+    else espera.push(nombre);
+  }
+
+  const PROBLEMAS = { a: 'consultas-sin-responder', b: 'todo-a-mano', c: 'herramientas-sin-conectar', d: 'datos-sin-usar', e: 'por-donde-empezar' };
+  const casoDe = el => el.closest('.caso')?.id.replace('caso-', '');
+  function nombrar(el) {
+    if (el.matches('a[href^="mailto:"]')) return 'clic-correo';
+    if (el.matches('a[href*="linkedin.com"]')) return 'clic-linkedin';
+    if (el.id === 'copiar') return 'copiar-correo';
+    if (el.dataset.abre === 'minuto') return 'abrir-tengo-un-minuto';
+    if (el.id === 'planos') return 'ver-planos';
+    if (el.id === 'reenredar') return 'enredar-cable';
+    if (el.dataset.problema) return 'problema-' + PROBLEMAS[el.dataset.problema];
+    if (casoDe(el)) return 'usar-caso-' + casoDe(el);
+    if (el.closest('#laboratorio') && !el.matches('a')) return 'usar-laboratorio';
+  }
+
+  if (activa) {
+    document.addEventListener('click', e => {
+      const el = e.target.closest('a, button'), nombre = el && nombrar(el);
+      if (nombre) contar(nombre);
+    }, true);
+    /* De lo que se escribe o elige solo se cuenta que se usó, nunca el contenido. */
+    document.addEventListener('input', e => {
+      if (casoDe(e.target)) contar('usar-caso-' + casoDe(e.target));
+      else if (e.target.closest('#laboratorio')) contar('usar-laboratorio');
+    }, true);
+    /* Una sección o un caso cuenta como visto si queda en pantalla dos segundos. */
+    const relojes = new Map();
+    const vista = new IntersectionObserver(es => es.forEach(e => {
+      clearTimeout(relojes.get(e.target));
+      if (e.isIntersecting) relojes.set(e.target, setTimeout(contar, 2000, 'ver-' + e.target.id));
+    }), { rootMargin: '-45% 0px -45% 0px' });
+    $$('main > section:not(#inicio, #casos), .caso').forEach(s => vista.observe(s));
+
+    const s = document.createElement('script');
+    s.async = true; s.src = 'https://gc.zgo.at/count.js';
+    s.dataset.goatcounter = `https://${CUENTA}.goatcounter.com/count`;
+    s.onload = () => espera.splice(0).forEach(n => window.goatcounter?.count?.({ path: n, title: n, event: true }));
+    document.head.append(s);
+  }
 }
 </script>
 </body>
